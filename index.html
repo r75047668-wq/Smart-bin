@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Smart Segregation Bin – Working Prototype</title>
+<style>
+:root{--bg:#eef4f1;--sf:#fff;--tx:#14231b;--mu:#586a5f;--ln:#d3ded7;--g:#2e9e4f;--b:#2672e0;--y:#f2a900;--r:#e5392d;--k:#607d8b;--bk:rgba(20,35,27,.06);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1612;--sf:#17231c;--tx:#e8f2eb;--mu:#9db1a3;--ln:#2d4035;--g:#4cd273;--b:#6fa8ff;--y:#ffc83d;--r:#ff6b5e;--k:#90a4ae;--bk:rgba(255,255,255,.05)}}
+:root[data-theme="dark"]{--bg:#0e1612;--sf:#17231c;--tx:#e8f2eb;--mu:#9db1a3;--ln:#2d4035;--g:#4cd273;--b:#6fa8ff;--y:#ffc83d;--r:#ff6b5e;--k:#90a4ae;--bk:rgba(255,255,255,.05)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:linear-gradient(135deg,#0f766e,#2563eb 60%,#7c3aed);color:#fff;padding:18px 16px 16px}
+header h1{margin:0;font-size:1.3rem}header p{margin:4px 0 0;font-size:.9rem;opacity:.92;max-width:62ch}
+main{max-width:760px;margin:0 auto;padding:12px 14px 28px}
+h2{font-size:1rem;margin:18px 0 8px;display:flex;align-items:center;gap:8px}h2:before{content:"";width:5px;height:18px;border-radius:3px;background:linear-gradient(var(--g),var(--b))}
+.card{background:var(--sf);border:1.5px solid var(--ln);border-radius:16px;padding:12px;margin:8px 0}
+.steps{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:10px 0}
+.st{text-align:center;font-size:.68rem;font-weight:700;color:var(--mu);background:var(--sf);border:1.5px solid var(--ln);border-radius:10px;padding:6px 2px;transition:all .25s}
+.st i{display:block;font-style:normal;font-size:1.1rem}.st.on{background:var(--b);border-color:var(--b);color:#fff;transform:translateY(-2px)}.st.done{background:var(--g);border-color:var(--g);color:#fff}
+svg{width:100%;height:auto;display:block}
+#tray{transform-origin:345px 335px;transition:transform .6s ease}#it{transition:transform .7s ease,opacity .4s}
+.shake{animation:sh .25s infinite}@keyframes sh{50%{transform:translateX(5px)}}
+.lamps{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center;font-size:.72rem;font-weight:700}
+.lamp{background:var(--bk);border-radius:12px;padding:8px 2px}.lamp b{display:block;width:26px;height:26px;border-radius:50%;margin:0 auto 4px;background:var(--ln);transition:all .2s}
+.lamp.on b{box-shadow:0 0 14px 3px currentColor}.lamp.on.g b{background:var(--g);color:var(--g)}.lamp.on.b b{background:var(--b);color:var(--b)}.lamp.on.y b{background:var(--y);color:var(--y)}.lamp.on.r b{background:var(--r);color:var(--r)}
+.lamp.on.z b{background:var(--r);animation:pl .4s infinite alternate}@keyframes pl{to{transform:scale(1.25)}}
+.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.sn{background:var(--sf);border:1.5px solid var(--ln);border-top:5px solid var(--c);border-radius:14px;padding:10px}.sn small{color:var(--mu);display:block}.sn b{font-size:1.25rem}
+.gauge{position:relative;height:14px;border-radius:99px;margin:8px 0 4px;background:linear-gradient(90deg,var(--b) 0 30%,var(--y) 30% 50%,var(--g) 50%);opacity:.9}
+.gauge i{position:absolute;top:-4px;width:6px;height:22px;border-radius:3px;background:var(--tx);left:0;transition:left .5s}
+.dec{background:linear-gradient(135deg,rgba(38,114,224,.14),rgba(46,158,79,.14));border:1.5px solid var(--ln);border-radius:14px;padding:12px;font-weight:700;min-height:4.2em}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+button,.btn{font:inherit;min-height:46px;border-radius:12px;border:1.5px solid var(--ln);background:var(--sf);color:var(--tx);cursor:pointer;font-weight:600;padding:6px 10px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:disabled{opacity:.45;cursor:not-allowed}
+.items button{border-left:6px solid var(--c)}
+.lv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.lc{background:var(--sf);border:1.5px solid var(--ln);border-radius:14px;padding:10px;text-align:center}.lc.full{border-color:var(--r);background:rgba(229,57,45,.1)}
+.bar{height:14px;border-radius:99px;background:var(--ln);overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;transition:width .5s}
+.lc button{min-height:40px;font-size:.8rem;width:100%;margin-top:6px}
+#al{border-color:var(--r);background:rgba(229,57,45,.1)}#al .btn{background:#25a244;color:#fff;border:0}
+#man .btn,#man button{margin:4px 4px 0 0}
+#log{max-height:170px;overflow-y:auto;margin:0;padding-left:18px;font-size:.86rem}
+.cu{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}input[type=range]{width:100%;height:36px}
+:focus-visible{outline:3px solid #7c3aed;outline-offset:2px}
+.sms{background:var(--sf);border:1.5px solid var(--ln);border-left:5px solid var(--b);border-radius:10px;padding:8px 12px;margin:6px 0;font-size:.9rem}.sms small{color:var(--mu)}.pt{transition:filter .2s}.act{filter:drop-shadow(0 0 10px #ffd54f) drop-shadow(0 0 5px #ffb300)}.led{opacity:.28;transition:opacity .2s}.led.on{opacity:1;filter:drop-shadow(0 0 8px #fff)}#sl-z.on{fill:#e5392d}
+.lg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}.cp{display:flex;gap:10px;align-items:flex-start;background:var(--sf);border:1.5px solid var(--ln);border-radius:12px;padding:8px 10px}.cp i{flex:none;width:30px;height:30px;border-radius:50%;background:#263238;color:#fff;font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center}.cp span{display:block;color:var(--mu);font-size:.85rem;line-height:1.3}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<header><h1>Smart Segregation Bin: Working Prototype</h1><p>Drop an item and watch every part work: the infrared sensor, moisture and metal sensors, the ESP32 decision, the servo, the LEDs, the buzzer, and the fill-level alert.</p></header>
+<main>
+<div class="steps" id="steps" aria-label="Progress of the current item"></div>
+<div class="card"><svg viewBox="0 0 1200 740" role="img" aria-label="Smart bin with numbered sensors and components">
+<defs><linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4cd273"/><stop offset="1" stop-color="#2e9e4f"/></linearGradient><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fa8ff"/><stop offset="1" stop-color="#2672e0"/></linearGradient><linearGradient id="gh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#90a4ae"/><stop offset="1" stop-color="#455a64"/></linearGradient></defs>
+<g stroke-width="6"><rect x="70" y="440" width="270" height="250" rx="14" fill="rgba(46,158,79,.10)" stroke="#2e9e4f"/><rect x="360" y="440" width="270" height="250" rx="14" fill="rgba(38,114,224,.10)" stroke="#2672e0"/><rect x="650" y="440" width="270" height="250" rx="14" fill="rgba(96,125,139,.12)" stroke="#607d8b"/></g>
+<rect id="f0" x="76" y="684" width="258" height="0" fill="url(#gw)"/><rect id="f1" x="366" y="684" width="258" height="0" fill="url(#gd)"/><rect id="f2" x="656" y="684" width="258" height="0" fill="url(#gh)"/>
+<g font-size="32" font-weight="700" text-anchor="middle" fill="currentColor"><text x="205" y="722">WET</text><text x="495" y="722">DRY / METAL</text><text x="785" y="722">HAZARDOUS</text></g>
+<g font-size="28" text-anchor="middle" fill="currentColor"><text id="d0" x="205" y="520"></text><text id="d1" x="495" y="520"></text><text id="d2" x="785" y="520"></text></g>
+<rect x="60" y="400" width="870" height="24" rx="8" fill="#455a64"/>
+<rect x="690" y="364" width="190" height="34" rx="8" fill="#263238"/><text x="785" y="388" font-size="22" font-weight="700" fill="#fff" text-anchor="middle">HAND-DROP LID</text>
+<g id="gUs0" class="pt"><rect x="150" y="426" width="110" height="46" rx="8" fill="#0d47a1"/><circle cx="178" cy="449" r="14" fill="#cfd8dc"/><circle cx="232" cy="449" r="14" fill="#cfd8dc"/></g>
+<g id="gUs1" class="pt"><rect x="440" y="426" width="110" height="46" rx="8" fill="#0d47a1"/><circle cx="468" cy="449" r="14" fill="#cfd8dc"/><circle cx="522" cy="449" r="14" fill="#cfd8dc"/></g>
+<g id="gUs2" class="pt"><rect x="730" y="426" width="110" height="46" rx="8" fill="#0d47a1"/><circle cx="758" cy="449" r="14" fill="#cfd8dc"/><circle cx="812" cy="449" r="14" fill="#cfd8dc"/></g>
+<g id="gSv" class="pt"><rect x="296" y="352" width="96" height="46" rx="8" fill="#1e88e5"/><text x="344" y="383" font-size="22" font-weight="700" fill="#fff" text-anchor="middle">SERVO</text></g>
+<g id="gIR" class="pt"><rect x="300" y="120" width="90" height="38" rx="8" fill="#212121"/><circle cx="324" cy="139" r="9" fill="#ef5350"/><circle cx="366" cy="139" r="9" fill="#ef5350"/><path d="M324 158 L300 250 M366 158 L390 250" stroke="#ef5350" stroke-width="3" stroke-dasharray="8 6" fill="none"/></g>
+<g id="gEsp" class="pt"><rect x="860" y="70" width="290" height="190" rx="14" fill="#263238"/><rect x="880" y="92" width="130" height="62" rx="6" fill="#90a4ae"/><text x="945" y="132" font-size="28" font-weight="700" fill="#263238" text-anchor="middle">Wi-Fi</text><text x="1005" y="225" font-size="50" font-weight="700" fill="#fff" text-anchor="middle">ESP32</text>
+<circle id="sl-g" class="led" cx="1040" cy="112" r="14" fill="#4cd273"/><circle id="sl-b" class="led" cx="1080" cy="112" r="14" fill="#6fa8ff"/><circle id="sl-y" class="led" cx="1120" cy="112" r="14" fill="#ffc83d"/><circle id="sl-r" class="led" cx="1040" cy="152" r="14" fill="#ff6b5e"/><rect id="sl-z" class="led" x="1068" y="140" width="64" height="24" rx="12" fill="#cfd8dc"/></g>
+<g id="gGsm" class="pt"><path d="M910 260 V285" stroke="#6a1b9a" stroke-width="5"/><rect x="860" y="285" width="100" height="50" rx="8" fill="#6a1b9a"/><text x="910" y="319" font-size="24" font-weight="700" fill="#fff" text-anchor="middle">GSM</text></g>
+<g fill="none" stroke-width="4" stroke-linecap="round" opacity=".85"><path d="M390 139 H860" stroke="#ef5350"/><path d="M258 262 C 260 200 700 200 860 190" stroke="#2e9e4f"/><path d="M457 300 C 600 250 760 235 860 225" stroke="#7c3aed"/><path d="M392 380 C 600 340 780 300 860 250" stroke="#1e88e5"/></g>
+<g id="tray"><rect x="150" y="326" width="390" height="16" rx="8" fill="#8d6e63"/>
+<g id="gMo" class="pt"><rect x="215" y="278" width="12" height="50" rx="3" fill="#2e9e4f"/><rect x="240" y="278" width="12" height="50" rx="3" fill="#2e9e4f"/><rect x="208" y="260" width="50" height="22" rx="5" fill="#1b5e20"/></g>
+<g id="gMe" class="pt"><rect x="395" y="290" width="62" height="36" rx="8" fill="#7c3aed"/><rect x="395" y="308" width="62" height="6" fill="#c4b5fd"/></g></g>
+<circle cx="345" cy="335" r="12" fill="#fff" stroke="#0d47a1" stroke-width="4"/>
+<rect x="1010" y="330" width="110" height="190" rx="18" fill="#37474f"/><rect x="1020" y="350" width="90" height="150" rx="8" fill="#fff"/><text x="1065" y="395" font-size="22" font-weight="700" fill="#e5392d" text-anchor="middle">ALERT</text><text x="1065" y="425" font-size="18" fill="#37474f" text-anchor="middle">Bin 80%</text><text x="1065" y="447" font-size="18" fill="#37474f" text-anchor="middle">full</text>
+<path d="M1000 300 q60 -60 120 0 M1020 318 q40 -34 80 0" stroke="#2672e0" stroke-width="5" fill="none" stroke-linecap="round"/>
+<text id="it" x="345" y="300" text-anchor="middle" font-size="44"></text>
+<g><circle cx="440" cy="139" r="25" fill="#263238" stroke="#fff" stroke-width="4"/><text x="440" y="150" text-anchor="middle" font-size="32" font-weight="700" fill="#fff">1</text></g><g><circle cx="170" cy="285" r="25" fill="#263238" stroke="#fff" stroke-width="4"/><text x="170" y="296" text-anchor="middle" font-size="32" font-weight="700" fill="#fff">2</text></g><g><circle cx="500" cy="300" r="25" fill="#263238" stroke="#fff" stroke-width="4"/><text x="500" y="311" text-anchor="middle" font-size="32" font-weight="700" fill="#fff">3</text></g><g><circle cx="440" cy="395" r="25" fill="#263238" stroke="#fff" stroke-width="4"/><text x="440" y="406" text-anchor="middle" font-size="32" font-weight="700" fill="#fff">4</text></g><g><circle cx="118" cy="449" r="25" fill="#263238" stroke="#fff" stroke-width="4"/><text x="118" y="460" text-anchor="middle" font-size="32" font-weight="700" fill="#fff">5</text></g><g><circle cx="408" cy="449" r="25" fill="#263238" stroke="#fff" stroke-width="4"/><text x="408" y="460" text-anchor="middle" font-size="32" font-weight="700" fill="#fff">5</text></g><g><circle cx="698" cy="449" r="25" fill="#263238" stroke="#fff" stroke-width="4"/><text x="698" y="460" text-anchor="middle" font-size="32" font-weight="700" fill="#fff">5</text></g><g><circle cx="835" cy="70" r="25" fill="#263238" stroke="#fff" stroke-width="4"/><text x="835" y="81" text-anchor="middle" font-size="32" font-weight="700" fill="#fff">6</text></g><g><circle cx="1085" cy="52" r="25" fill="#263238" stroke="#fff" stroke-width="4"/><text x="1085" y="63" text-anchor="middle" font-size="32" font-weight="700" fill="#fff">7</text></g><g><circle cx="1155" cy="152" r="25" fill="#263238" stroke="#fff" stroke-width="4"/><text x="1155" y="163" text-anchor="middle" font-size="32" font-weight="700" fill="#fff">8</text></g><g><circle cx="835" cy="310" r="25" fill="#263238" stroke="#fff" stroke-width="4"/><text x="835" y="321" text-anchor="middle" font-size="32" font-weight="700" fill="#fff">9</text></g>
+<g font-size="34" font-weight="700" text-anchor="middle" fill="#e5392d" stroke="#fff" stroke-width="6" paint-order="stroke"><text id="lk0" x="205" y="600"></text><text id="lk1" x="495" y="600"></text><text id="lk2" x="785" y="600"></text></g>
+<text x="30" y="50" font-size="34" font-weight="700" fill="currentColor">Working now: <tspan id="actl" fill="#7c3aed">idle</tspan></text></svg></div>
+<h2>Components (numbers match the bin)</h2>
+<div class="lg">
+<div class="cp"><i>1</i><div><strong>IR obstacle sensor</strong><span>Detects that an item is on the tray and wakes the system</span></div></div>
+<div class="cp"><i>2</i><div><strong>Capacitive moisture sensor</strong><span>Reads how wet the item is: above 50% wet, below 30% dry</span></div></div>
+<div class="cp"><i>3</i><div><strong>Inductive metal sensor (LJ12A3-4-Z/BX)</strong><span>Detects metal such as cans and lids</span></div></div>
+<div class="cp"><i>4</i><div><strong>Servo motor (SG90)</strong><span>Tilts the tray left for wet, right for dry</span></div></div>
+<div class="cp"><i>5</i><div><strong>Ultrasonic sensors (HC-SR04), one per compartment</strong><span>Measure distance to the waste to get fill level. Alert at 80%</span></div></div>
+<div class="cp"><i>6</i><div><strong>ESP32 controller</strong><span>Reads sensors, applies the rules, drives outputs, sends the Wi-Fi alert</span></div></div>
+<div class="cp"><i>7</i><div><strong>LEDs: green, blue, yellow, red</strong><span>Green wet, blue dry, yellow unclear, red full</span></div></div>
+<div class="cp"><i>8</i><div><strong>Buzzer</strong><span>Sounds for unclear items and when a compartment is full</span></div></div>
+<div class="cp"><i>9</i><div><strong>GSM module (SIM800L) with SIM card</strong><span>Sends the SMS automatically to 8624069802 when a bin is full, with no tap needed</span></div></div></div>
+<h2>Control unit and outputs</h2>
+<div class="lamps"><div class="lamp g" id="lg"><b></b>Green</div><div class="lamp b" id="lb"><b></b>Blue</div><div class="lamp y" id="ly"><b></b>Yellow</div><div class="lamp r" id="lr"><b></b>Red</div><div class="lamp z" id="lz"><b></b>Buzzer</div></div>
+<h2>Live sensor readings</h2>
+<div class="sg">
+<div class="sn" style="--c:var(--y)"><small>IR item sensor</small><b id="sir">Clear</b></div>
+<div class="sn" style="--c:var(--g)"><small>Moisture sensor</small><b id="sm">–</b><div class="gauge"><i id="gm"></i></div><small>blue dry · yellow unclear · green wet</small></div>
+<div class="sn" style="--c:var(--b)"><small>Inductive (metal) sensor</small><b id="sx">–</b></div>
+<div class="sn" style="--c:#7c3aed"><small>Servo motor</small><b id="sv">Centre 0°</b></div></div>
+<h2>ESP32 decision</h2><div class="dec" id="dec" aria-live="polite">Waiting for an item.</div>
+<div class="card" id="man" hidden><b>Unclear item. Sort it by hand:</b><br><button data-m="0">Put in Wet bin</button><button data-m="1">Put in Dry bin</button></div>
+<h2>Drop an item</h2><div class="items" id="items"></div>
+<h2>Test your own item</h2><div class="card cu"><div><label for="cm">Moisture: <b id="cmv">50</b>%</label><input id="cm" type="range" min="0" max="100" value="50"><label><input type="checkbox" id="cx"> Contains metal</label></div><button id="cb" style="min-height:56px">Drop custom item</button></div>
+<h2>Fill level (ultrasonic sensors)</h2><div class="lv" id="lv"></div>
+<div class="card" id="al" hidden><b style="color:var(--r)">FULL ALERT: SMS sent automatically, bin locked</b><p id="alt"></p><div id="inbox"></div></div>
+<h2>Event log</h2><div class="card"><ol id="log"><li>System ready.</li></ol></div>
+</main>
+<script>
+var G=[["Wet waste","var(--g)",[["🍌","Banana peel",85,0],["🍎","Apple core",78,0],["🥬","Vegetable scraps",90,0],["🍚","Leftover rice",80,0]]],
+["Dry waste","var(--b)",[["📄","Paper",8,0],["🧴","Plastic bottle",5,0],["📦","Cardboard",10,0],["🛍️","Plastic bag",4,0]]],
+["Metal","#7c3aed",[["🥫","Metal can",6,1],["🔩","Metal lid",3,1]]],
+["Unclear","var(--y)",[["🧻","Wet tissue",42,0],["🍕","Greasy pizza box",36,0],["🥡","Food-stained paper",45,0]]],
+["Hazardous (hand-drop)","var(--k)",[["🔋","Battery",3,1,1],["💊","Old medicine",12,0,1],["💡","Bulb",2,0,1]]]];
+var N=["Wet","Dry","Hazardous"],COL=["var(--g)","var(--b)","var(--k)"],CAP=30,PX=[70,200,330],fill=[0,0,0],al=[0,0,0],busy=0,pend=null;
+var ST=[["📥","Detect"],["🔬","Sense"],["🧠","Decide"],["🔀","Sort"],["📏","Fill check"],["📣","Alert"]];
+var $=function(s){return document.querySelector(s)};
+function esc(x){return String(x).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+var ib="";G.forEach(function(g,gi){g[2].forEach(function(x,i){ib+='<button style="--c:'+g[1]+'" data-g="'+gi+'" data-i="'+i+'">'+x[0]+" "+esc(x[1])+'</button>'})});$("#items").innerHTML=ib;
+var ACT={0:["gIR"],1:["gMo","gMe"],2:["gEsp"],4:["gUs0","gUs1","gUs2"],5:["gEsp"]},AN={gIR:"IR sensor",gMo:"Moisture sensor",gMe:"Metal sensor",gSv:"Servo motor",gUs0:"Ultrasonic sensors",gUs1:"",gUs2:"",gEsp:"ESP32",gGsm:"GSM module"};
+var sms=[0,0,0];
+function sendSms(i){var t=new Date().toLocaleTimeString(),m="Smart Bin ALERT: "+N[i]+" compartment is FULL. Machine stopped for this bin. Please empty it.";act(["gEsp","gGsm"]);
+ var d=document.createElement("div");d.className="sms";d.innerHTML="<small>SMS sent automatically to 8624069802 at "+esc(t)+" · Delivered (simulated)</small><br>"+esc(m);$("#inbox").prepend(d);log("SMS sent automatically to 8624069802: "+N[i]+" compartment full, bin locked")}
+function act(a){document.querySelectorAll(".pt").forEach(function(e){e.classList.toggle("act",a.indexOf(e.id)>=0)});var n=a.map(function(x){return AN[x]}).filter(Boolean);$("#actl").textContent=n.length?n.join(" + "):"idle"}
+function step(n){act(ACT[n]||[]);$("#steps").innerHTML=ST.map(function(s,i){return '<div class="st '+(i<n?"done":i===n?"on":"")+'"><i>'+s[0]+'</i>'+s[1]+'</div>'}).join("")}
+function lamps(o){var m={lg:"sl-g",lb:"sl-b",ly:"sl-y",lr:"sl-r",lz:"sl-z"};["lg","lb","ly","lr","lz"].forEach(function(id){$("#"+id).classList.toggle("on",!!o[id]);$("#"+m[id]).classList.toggle("on",!!o[id])})}
+function log(t){var l=document.createElement("li");l.textContent=new Date().toLocaleTimeString()+" – "+t;$("#log").prepend(l)}
+function dist(i){return (CAP*(1-fill[i]/100)).toFixed(1)}
+function draw(){
+  $("#lv").innerHTML=fill.map(function(f,i){return '<div class="lc'+(f>=80?" full":"")+'"><b>'+N[i]+'</b><div class="bar"><i style="width:'+f+'%;background:'+COL[i]+'"></i></div>'+f+'% full'+(f>=80?' <b style="color:var(--r)">LOCKED</b>':'')+'<br><small>'+dist(i)+' cm to waste</small><button data-e="'+i+'">Empty</button></div>'}).join("");
+  fill.forEach(function(f,i){var h=Math.round(f/100*240),r=$("#f"+i);r.setAttribute("height",h);r.setAttribute("y",684-h);$("#d"+i).textContent=dist(i)+" cm";$("#lk"+i).textContent=f>=80?"FULL · LOCKED":""});
+  var full=[];fill.forEach(function(f,i){if(f>=80)full.push(N[i])});$("#al").hidden=!full.length;
+  if(full.length){$("#alt").textContent=full.join(" and ")+" compartment "+(full.length>1?"are":"is")+" FULL (80% or more). An SMS was sent automatically to 8624069802. Red LED and buzzer are on. The servo is locked for the full bin, so it will not accept more waste until it is emptied."}
+  return full.length>0;
+}
+function put(x,y,anim){var e=$("#it");e.style.transition=anim?"":"none";e.style.transform="translate("+x+"px,"+y+"px)";e.getBoundingClientRect();if(!anim)e.style.transition=""}
+function lock(v){busy=v;document.querySelectorAll("#items button,#cb").forEach(function(b){b.disabled=!!v})}
+function seq(a){var t=0;a.forEach(function(s){t+=s[0];setTimeout(s[1],t)})}
+function finish(b){
+  var full=draw();step(5);
+  if(full){lamps({lr:1,lz:1});fill.forEach(function(f,i){if(f>=80&&!sms[i]){sms[i]=1;sendSms(i)}})}
+  setTimeout(function(){$("#it").textContent="";$("#it").style.opacity=1;$("#tray").style.transform="rotate(0deg)";$("#sv").textContent="Centre 0°";$("#sir").textContent="Clear";if(!full)lamps({});step(-1);lock(0)},1100);
+}
+function sortTo(b,name,viaServo){
+  var e=$("#it");$("#man").hidden=true;e.classList.remove("shake");
+  if(viaServo){act(["gSv"]);$("#sv").textContent=(b?"Right +25°":"Left −25°");$("#tray").style.transform="rotate("+(b?25:-25)+"deg)"}
+  setTimeout(function(){put([-140,150,440][b],260,1);e.style.opacity=.2},viaServo?350:50);
+  setTimeout(function(){fill[b]=Math.min(100,fill[b]+9);log(name+" sorted into the "+N[b]+" compartment");finish(b)},viaServo?1150:900);
+}
+function reject(b,x){
+  $("#dec").textContent=N[b]+" compartment is FULL, so the machine is stopped for this bin. The servo stays locked and "+x[1]+" is rejected. Empty the bin first.";
+  lamps({lr:1,lz:1});$("#it").classList.add("shake");log(x[1]+" rejected: "+N[b]+" bin is full, machine stopped for this bin");
+  setTimeout(function(){$("#it").classList.remove("shake");$("#it").textContent="";step(-1);lock(0)},1900)}
+function drop(x){
+  if(busy)return;lock(1);pend=null;$("#man").hidden=true;lamps({});$("#it").style.opacity=1;$("#it").textContent=x[0];
+  var haz=x[4];
+  if(haz){put(440,30,0);step(0);$("#sir").textContent="Skipped";$("#sm").textContent="Not used";$("#sx").textContent="Not used";$("#gm").style.left="0%";
+    $("#dec").textContent=x[1]+" is hazardous. Sensors cannot identify it safely, so it is dropped by hand into the black bin.";log(x[1]+": hazardous, hand-drop lid");lamps({});
+    seq([[700,function(){if(fill[2]>=80){reject(2,x);return}step(3);sortTo(2,x[1],0)}]]);return}
+  put(0,0,0);step(0);$("#sir").textContent="Item present";$("#dec").textContent="IR sensor sees an item on the tray. Starting sensors.";log("Dropped "+x[1]);
+  seq([[800,function(){step(1);$("#sm").textContent=x[2]+"%";$("#gm").style.left="calc("+x[2]+"% - 3px)";$("#sx").textContent=x[3]?"Metal detected":"No metal"}],
+  [900,function(){step(2);var b,t;
+    if(x[3]||x[2]<30){b=1;t=(x[3]?"Metal detected":"Moisture "+x[2]+"% is below 30%")+" → DRY. Servo tilts right, blue LED."}
+    else if(x[2]>50){b=0;t="Moisture "+x[2]+"% is above 50% and no metal → WET. Servo tilts left, green LED."}
+    else{b=-1;t="Moisture "+x[2]+"% is between 30% and 50%, so the item is unclear. Buzzer and yellow LED on."}
+    $("#dec").textContent=t;
+    if(b>=0&&fill[b]>=80){reject(b,x);return}
+    if(b<0){lamps({ly:1,lz:1});$("#it").classList.add("shake");pend=x;log(x[1]+": unclear, buzzer on, waiting for manual sort");$("#man").hidden=false;document.querySelectorAll("#man button").forEach(function(bb){bb.disabled=fill[+bb.dataset.m]>=80});return}
+    setTimeout(function(){step(3);lamps(b?{lb:1}:{lg:1});sortTo(b,x[1],1)},900)}]]);
+}
+document.addEventListener("click",function(e){
+  var t=e.target.closest("[data-i],[data-m],[data-e],#cb");if(!t)return;
+  if(t.dataset.i!==undefined){drop(G[+t.dataset.g][2][+t.dataset.i]);return}
+  if(t.id==="cb"){drop(["🧪","Custom item",+$("#cm").value,$("#cx").checked?1:0]);return}
+  if(t.dataset.m!==undefined&&pend){var b=+t.dataset.m,x=pend;pend=null;lamps({});step(3);sortTo(b,x[1]+" (by hand)",0);return}
+  if(t.dataset.e!==undefined&&!busy){var i=+t.dataset.e;fill[i]=0;sms[i]=0;log(N[i]+" compartment emptied");lamps({});draw()}
+});
+$("#cm").addEventListener("input",function(){$("#cmv").textContent=this.value});
+step(-1);draw();
+</script></body></html>
